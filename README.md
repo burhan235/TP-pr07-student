@@ -1,43 +1,39 @@
-# Практическая работа №7 — PHP MVC интернет-магазин
+# Практическая работа №8 — PHP MVC: модели каталога и источник данных
 
-Учебный магазин: PHP 8.1+, HTML, CSS, CSV, JSON. Без базы данных и фреймворка.
+Продолжение ПР №7. Сохранены главная страница, маршруты, общий layout и логотип. Для сдачи используется отдельная ветка `practice-08` репозитория ПР №7; этот архив — полная рабочая копия для переноса в ветку без изменения main.
 
 ## Запуск
-Из корня проекта: `php -S localhost:8000 -t public`.
-Открыть http://localhost:8000. Остановка: Ctrl+C. Проверка: `php tests/check.php` в другом терминале.
-
-## Данные и структура
-- `dataset/` — неизменённые исходные файлы.
-- `data/routes.csv` — таблица маршрутов, читается Router через fgetcsv.
-- `data/pages.json` — название магазина, описание, преимущества; читает Page.
-- `public/assets/shop-logo.svg` — исходный логотип.
-- `public/index.php` — единая точка входа, подключение классов и передача зависимостей.
-- `src/Core/Router.php` — выбор контроллера и метода, без HTML.
-- `src/Core/View.php` — render, безопасный вывод e().
-- `src/Model/Page.php` — чтение JSON.
-- `src/Controller/` — подготовка данных и выбор шаблона.
-- `views/` — HTML и общий layout, без чтения JSON и маршрутизации.
-- `tests/check.php` — проверка маршрутов и модели.
-
-## Маршруты
-| Метод и путь | Контроллер | Представление | HTTP |
-|---|---|---|---|
-| GET / | HomeController::index | home.php | 200 |
-| GET /catalog | CatalogController::index | catalog.php | 200 |
-| GET /about | HomeController::about | about.php | 200 |
-| GET /missing | ErrorController::notFound | 404.php | 404 |
-| GET /unknown | ErrorController::notFound | 404.php | 404 |
+PHP 8.1+; из корня проекта:
+```sh
+php -S localhost:8000 -t public
+```
+Открыть http://localhost:8000. Composer и СУБД не нужны. Проверки: `php tests/check.php`.
 
 ## Архитектура
-Запрос → index.php → Router → Controller → Model (при необходимости) → View → HTML.
-Конструктор Router получает путь к таблице маршрутов, контроллеры получают View, HomeController дополнительно получает Page. Router возвращает пару контроллер/метод; HTTP 404 устанавливает ErrorController. View получает подготовленные данные и использует общий layout. Три товара — демонстрационный массив, как предусмотрено заданием; цены условные.
+`public/index.php → Router → CatalogController → ProductRepository → JSON → Product/Category → CatalogController → View → HTML`.
+Репозиторий получает пути к файлам, читает JSON и создаёт модели. Контроллер получает репозиторий в конструкторе, передаёт фильтр и сортировку, затем готовую коллекцию в View. View не читает JSON. Product содержит id, name, price, category и stock; форматирует цену. Пространства имён App\Controller, App\Model, App\Repository, App\Core; загрузка через spl_autoload_register. Исходные данные ПР 7 и 8 сохранены в dataset; рабочие копии в data.
 
-## Проверка
-Открыть все адреса из таблицы, проверить ссылки и логотип. Для HTTP-статуса выполнить `curl -i http://localhost:8000/missing`. Проверить неизвестный адрес и отсутствие PHP warnings. Запустить `php tests/check.php` (7 тестов). GitHub Pages не выполняет PHP.
+## Маршруты
+| URL | Контроллер | View |
+|---|---|---|
+| / | HomeController::index | home |
+| /about | HomeController::about | about |
+| /catalog | CatalogController::index | catalog |
+| /product/1 | CatalogController::show | product |
+| /product/999, /missing | ErrorController::notFound | 404 |
 
-## Этапы Git
-1. Исходные данные.
-2. Точка входа и маршрутизатор (public/index.php и src/Core/Router.php).
-3. Модель и контроллеры (src/Model, src/Controller).
-4. View, шаблоны, CSS и логотип.
-5. Документация и тесты.
+## Проверки
+- /catalog: 24 товара, 4 категории, включая товары без остатка.
+- /catalog?category=1&sort=price: 6 книг, цены по возрастанию.
+- /catalog?category=99&sort=name: пустое состояние, без ошибок.
+- /catalog?sort=price_desc: цены по убыванию.
+- /product/1: Продукт 1, 570 ₽, Курсы, остаток 3.
+- /product/999: HTTP 404.
+- tests/check.php читает catalog_cases.csv и проверяет минимальные количества, пустой результат и дополнительные сценарии.
+
+## Этапы
+1. Добавление dataset и рабочих JSON/CSV.
+2. Модели и репозиторий.
+3. Autoload, пространства имён, Router и контроллеры.
+4. Представления и CSS.
+5. Проверки и документация.

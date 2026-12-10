@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+namespace App\Model;
+use RuntimeException;
+use App\Core\View;
+use App\Model\Page;
 final class Page {
     public function __construct(private string $file) {}
     public function data(): array {

@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+namespace App\Core;
+use RuntimeException;
+use App\Core\View;
+use App\Model\Page;
 final class Router {
     private array $routes = [];
     public function __construct(string $file) {
@@ -16,6 +20,7 @@ final class Router {
     }
     public function resolve(string $method, string $uri): array {
         $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+        if ($method === 'GET' && preg_match('~^/product/([0-9]+)$~D', $path, $m)) return ['CatalogController','show',(int)$m[1]];
         return $this->routes[$method][$path] ?? ['ErrorController', 'notFound'];
     }
 }
